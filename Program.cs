@@ -70,7 +70,10 @@ namespace mkiso
     // ------------------------------------------------------------------------
     private static async Task drv2iso(string[] args)
     {
-      var options = new Dictionary<string, string>();
+      Dictionary<string,string?> options = [
+        new KeyValuPair<string,string?>("driveLetter",null),
+        new KeyValuPair<string,string?>("destFilePath",null)
+      ];
       var list = new Queue<string>(args);
       var unknowns = new List<string>();
 
@@ -93,15 +96,22 @@ namespace mkiso
             break;
         }
       }
-
+      
+      string usage = "Usage: drv2iso -d <output file path> -l <drive letter>";
       if (unknowns.Count > 0)
       {
         Console.WriteLine("Unknown parameter was given...");
-        Console.WriteLine("Usage: drv2iso -d <output file path> -l <drive letter>");
+        Console.WriteLine(usage);
         return;
       }
-
-      if (!Regex.Match(args[1], @"^[A-Za-z]$").Success)
+      
+      if(string.IsNullOrEmpty(options["destFilePath"]) || string.IsNullOrEmpty(options["destFilePath"]))
+      {
+        Console.WriteLine(usage);
+        return;
+      }
+        
+      if (!Regex.Match(options["driveLetter"], @"^[A-Za-z]$").Success)
       {
         Console.WriteLine("Drive letter must be one character");
         return;
@@ -134,7 +144,11 @@ namespace mkiso
     // ------------------------------------------------------------------------
     private static async Task dir2iso(string[] args)
     {
-      var options = new Dictionary<string, string>();
+      Dictionary<string,string?> options = [
+        new KeyValuPair<string,string?>("srcDirPath",null),
+        new KeyValuPair<string,string?>("destFilePath",null),
+        new KeyValuPair<string,string?>("volumeLabel",null)
+      ];
       var list = new Queue<string>(args);
       var unknowns = new List<string>();
 
@@ -144,7 +158,7 @@ namespace mkiso
         {
           case "-s":
             if(list.TryDequeue(out string? s))
-              options["sourceDirPath"] = s.Trim();
+              options["srcDirPath"] = s.Trim();
             break;
 
           case "-d":
@@ -181,10 +195,10 @@ namespace mkiso
 
         Console.WriteLine("ISOファイルを生成しています...");
 
-        if (await Task.Run(() => mi.Make(options["sourceDirPath"],options["volumeName"])))
-          Console.WriteLine($"{options["sourceDirPath"]}:出力しました。");
+        if (await Task.Run(() => mi.Make(options["srcDirPath"],options["volumeName"])))
+          Console.WriteLine($"{options["destFilePath"]}:出力しました。");
         else
-          Console.Error.WriteLine($"{options["sourceFilePath"]}:出力に失敗しました。");
+          Console.Error.WriteLine($"{options["destFilePath"]}:出力に失敗しました。");
       }
       catch (Exception e)
       {
