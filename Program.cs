@@ -1,4 +1,5 @@
 ﻿using System.Runtime.Versioning;
+using System.Text.RegularExpressions;
 
 namespace mkiso
 {
@@ -69,35 +70,60 @@ namespace mkiso
     // ------------------------------------------------------------------------
     private static async Task drv2iso(string[] args)
     {
-      if (args.Length < 2)
+      var options = new Dictionary<string, string>();
+      var list = new Queue<string>(args);
+      var unknowns = new List<string>();
+
+      while (list.TryDequeue(out string? param))
       {
-        Console.WriteLine("Usage: drv2iso <output directory path> <drive letter>");
+        switch (param)
+        {
+          case "-d":
+            if(list.TryDequeue(out string? d))
+              options["destFilePath"] = d.Trim();
+            break;
+
+          case "-l":
+            if (list.TryDequeue(out string? l))
+              options["driveLetter"] = l.Trim([':',' ']);
+            break;
+
+          default:
+            unknowns.Add(param);
+            break;
+        }
+      }
+
+      if (unknowns.Count > 0)
+      {
+        Console.WriteLine("Unknown parameter was given...");
+        Console.WriteLine("Usage: drv2iso -d <output file path> -l <drive letter>");
         return;
       }
 
-      string destPath = args[0];
-      string letter = args[1];
+      if (!Regex.Match(args[1], @"^[A-Za-z]$").Success)
+      {
+        Console.WriteLine("Drive letter must be one character");
+        return;
+      }
 
       try {
-        CheckFileExistsAndPrompt(destPath);
+        CheckFileExistsAndPrompt(options["destFilePath"]);
 
-        var mi = new MakeISO(destPath);
+        var makeISO = new MakeISO(options["destFilePath"]);
 
-        mi.copyStart += path =>
-        {
+        makeISO.copyStart += path => {
           Console.WriteLine($"出力先: {path}");
         };
-        mi.readDone += (count, total) =>
-        {
+        makeISO.readDone += (count, total) => {
           string p = ((decimal)count / total * 100).ToString("F2");
           Console.Write($"\rコピー中: {count}/{total}({p}%)");
         };
-        mi.copyDone += () =>
-        {
+        makeISO.copyDone += () => {
           Console.WriteLine("\nコピー完了");
         };
 
-        await mi.Copy(letter, BUFFER_SIZE);
+        await makeISO.Copy(options["driveLetter"], BUFFER_SIZE);
 
       } catch (Exception e) {
         Console.WriteLine(e.Message);
@@ -108,26 +134,57 @@ namespace mkiso
     // ------------------------------------------------------------------------
     private static async Task dir2iso(string[] args)
     {
-      if (args.Length < 3)
+      var options = new Dictionary<string, string>();
+      var list = new Queue<string>(args);
+      var unknowns = new List<string>();
+
+      while (list.TryDequeue(out string? param))
       {
-        Console.WriteLine("Usage: dir2iso <dest iso path> <src directory path> <volume name>");
+        switch (param)
+        {
+          case "-s":
+            if(list.TryDequeue(out string? s))
+              options["sourceDirPath"] = s.Trim();
+            break;
+
+          case "-d":
+            if(list.TryDequeue(out string? d))
+              options["destFilePath"] = d.Trim();
+            break;
+
+          case "-v":
+            if (list.TryDequeue(out string? v))
+              options["volumeLabel"] = v.Trim();
+            break;
+
+          default:
+            unknowns.Add(param);
+            break;
+        }
+      }
+
+      if (unknowns.Count > 0)
+      {
+        Console.WriteLine("Unknown parameter was given...");
+        Console.WriteLine("Usage: dir2iso -d <dest_iso_path> -s <src_directory_path> -v <volume label>");
         return;
       }
 
-      string destPath = args[0],srcPath = args[1],volumeName = args[2];
+      if (!options.ContainsKey("volumeName") || string.IsNullOrEmpty(options["volumeName"]))
+        options["volumeName"] = ""; // 日付を入れる
 
       try
       {
-        CheckFileExistsAndPrompt(destPath);
+        CheckFileExistsAndPrompt(options["destFilePath"]);
 
-        var mi = new MakeISO(destPath);
+        var mi = new MakeISO(options["destFilePath"]);
 
         Console.WriteLine("ISOファイルを生成しています...");
 
-        if (await Task.Run(() => mi.Make(srcPath,volumeName)))
-          Console.WriteLine($"{srcPath}:出力しました。");
+        if (await Task.Run(() => mi.Make(options["sourceDirPath"],options["volumeName"])))
+          Console.WriteLine($"{options["sourceDirPath"]}:出力しました。");
         else
-          Console.Error.WriteLine($"{srcPath}:出力に失敗しました。");
+          Console.Error.WriteLine($"{options["sourceFilePath"]}:出力に失敗しました。");
       }
       catch (Exception e)
       {
