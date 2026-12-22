@@ -54,14 +54,14 @@ namespace mkiso
       copyStart?.Invoke(strOutputPath);
       int numRead = 0;
       int count = 0;
-      int totalCount = (int)((driveInfo.TotalSize - driveInfo.TotalFreeSpace) / (long)bufSize);
-      if ((driveInfo.TotalSize - driveInfo.TotalFreeSpace) % (long)bufSize > 0)
-        totalCount++;
+      decimal totalCount = Math.Ceiling(
+        (decimal)(driveInfo.TotalSize - driveInfo.TotalFreeSpace) / (decimal)bufSize
+      );
 
       while (0 < (numRead = await src.ReadAsync(buf.AsMemory(0, bufSize))))
       {
         await dest.WriteAsync(buf.AsMemory(0, numRead));
-        readDone?.Invoke(++count, totalCount);
+        readDone?.Invoke(++count, (int)totalCount);
       }
 
       copyDone?.Invoke();

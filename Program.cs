@@ -1,5 +1,4 @@
 ﻿using System.Runtime.Versioning;
-using System.Text.RegularExpressions;
 using static mkiso.AnsiStyle;
 
 namespace mkiso
