@@ -1,5 +1,6 @@
 ﻿using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
+using static mkiso.AnsiStyle;
 
 namespace mkiso
 {
@@ -7,7 +8,6 @@ namespace mkiso
   internal class Program
   {
     const int BUFFER_SIZE = 1024 * 1024;
-
     static async Task<int> Main(string[] args)
     {
       if (args.Length <= 1)
@@ -47,20 +47,20 @@ namespace mkiso
     private static void help()
     {
       Console.WriteLine(
-        @"[usage] mkiso サブコマンド コマンドパラメーター
+        $@"[usage] mkiso サブコマンド コマンドパラメーター
 サブコマンド:
-   drv: CD/DVD/BDドライブに挿入されているメディアからISOファイルをダンプします。
-   dir: 任意のディレクトリからISOファイルを作成します。
+   {Apply("drv",Yellow,Bold)}: {Underline}CD/DVD/BDドライブに挿入されているメディアからISOファイルをダンプします。{ResetUnderline}
+   {Apply("dir",Green,Bold)}:  {Underline}任意のディレクトリからISOファイルを作成します。{ResetUnderline}
   help: このヘルプを表示します。
 
->> mkiso drv sample.iso q
+>> {Yellow+Bold}mkiso drv -d sample.iso -l q:{Reset}
 
-  ISOファイルパス(sample.iso)に指定したドライブレター(コロン不要)のドライブのディスクをダンプします。
+  ISOファイルパス(sample.iso)に指定したドライブレターのドライブのディスクをダンプします。
 
   指定できるドライブにはデータ用のCD-ROMかDVDメディアが挿入されている必要があります。
   (音楽CD(CD Audio)や市販のDVD/Blulay Videoディスクなどのメディアはエラーになります。)
 
->> mkiso dir sample.iso iso\source\dir VOLNAME
+>> {Green+Bold}mkiso dir -s sample.iso -d iso\source\dir [ -v VOLNAME ] {Reset}
 
    iso\source\dirパスをルートとしたISOファイルをsample.isoとして出力します。"
       );
@@ -70,12 +70,13 @@ namespace mkiso
     // ------------------------------------------------------------------------
     private static async Task drv2iso(string[] args)
     {
-      Dictionary<string,string?> options = [
-        new KeyValuPair<string,string?>("driveLetter",null),
-        new KeyValuPair<string,string?>("destFilePath",null)
-      ];
+      var options = new Dictionary<string, string>() {
+        { "driveLetter",string.Empty },
+        { "destFilePath",string.Empty }
+      };
       var list = new Queue<string>(args);
       var unknowns = new List<string>();
+      const string usage = $"Usage: drv {BrightYellow}-d <output file path> -l <drive letter>{Reset}";
 
       while (list.TryDequeue(out string? param))
       {
@@ -97,7 +98,6 @@ namespace mkiso
         }
       }
       
-      string usage = "Usage: drv2iso -d <output file path> -l <drive letter>";
       if (unknowns.Count > 0)
       {
         Console.WriteLine("Unknown parameter was given...");
@@ -111,7 +111,7 @@ namespace mkiso
         return;
       }
         
-      if (!Regex.Match(options["driveLetter"], @"^[A-Za-z]$").Success)
+      if (!Regex.Match(options["driveLetter"] ?? "", @"^[A-Za-z]$").Success)
       {
         Console.WriteLine("Drive letter must be one character");
         return;
@@ -134,7 +134,6 @@ namespace mkiso
         };
 
         await makeISO.Copy(options["driveLetter"], BUFFER_SIZE);
-
       } catch (Exception e) {
         Console.WriteLine(e.Message);
       }
@@ -144,13 +143,14 @@ namespace mkiso
     // ------------------------------------------------------------------------
     private static async Task dir2iso(string[] args)
     {
-      Dictionary<string,string?> options = [
-        new KeyValuPair<string,string?>("srcDirPath",null),
-        new KeyValuPair<string,string?>("destFilePath",null),
-        new KeyValuPair<string,string?>("volumeLabel",null)
-      ];
+      Dictionary<string,string> options = new () {
+        { "srcDirPath",string.Empty },
+        { "destFilePath",string.Empty },
+        { "volumeLabel",string.Empty }
+      };
       var list = new Queue<string>(args);
       var unknowns = new List<string>();
+      const string usage = $"Usage: dir {BrightYellow}-s <source directory path to make iso>{Reset} {BrightBlue}[ -d <output file path>] [ -v <volume name> ]{Reset}";
 
       while (list.TryDequeue(out string? param))
       {
@@ -180,12 +180,34 @@ namespace mkiso
       if (unknowns.Count > 0)
       {
         Console.WriteLine("Unknown parameter was given...");
-        Console.WriteLine("Usage: dir2iso -d <dest_iso_path> -s <src_directory_path> -v <volume label>");
+        Console.WriteLine(usage);
         return;
       }
 
-      if (!options.ContainsKey("volumeName") || string.IsNullOrEmpty(options["volumeName"]))
-        options["volumeName"] = ""; // 日付を入れる
+      options.TryGetValue("srcDirPath", out string? src);
+      if (string.IsNullOrEmpty(src))
+      {
+        Console.WriteLine("No specified source directory path.");
+        Console.WriteLine(usage);
+        return;
+      }
+
+      options.TryGetValue("destFilePath", out string? dest);
+      if (string.IsNullOrEmpty(dest))
+      {
+        options["destFilePath"] = Path.Combine(
+          Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+          $"{DateTime.Now.ToString("yyyy/MM/dd_HH:mm")}.iso"
+        );
+        Console.WriteLine("Destination file path not specified. Set destination path to your Documents folder");
+      }
+
+      options.TryGetValue("volumeName", out string? volumeName);
+      if (string.IsNullOrEmpty(volumeName))
+      {
+        options["volumeName"] = DateTime.Now.ToString("yyyy/MM/dd_HH:mm");
+        Console.WriteLine("Volume name specified. Set volume name to text based on current date time");
+      }
 
       try
       {
