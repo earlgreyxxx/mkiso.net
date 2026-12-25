@@ -48,9 +48,9 @@ namespace mkiso
       Console.WriteLine(
         $@"[usage] mkiso サブコマンド コマンドパラメーター
 サブコマンド:
-   {Apply("drv",Yellow,Bold)}: {Underline}CD/DVD/BDドライブに挿入されているメディアからISOファイルをダンプします。{ResetUnderline}
-   {Apply("dir",Green,Bold)}:  {Underline}任意のディレクトリからISOファイルを作成します。{ResetUnderline}
-  help: このヘルプを表示します。
+   {Apply(" drv",Yellow,Bold)}: {Underline}CD/DVD/BDドライブに挿入されているメディアからISOファイルをダンプします。{ResetUnderline}
+   {Apply(" dir",Green,Bold)}: {Underline}任意のディレクトリからISOファイルを作成します。{ResetUnderline}
+   {Apply("help",BrightBlue,Bold)}: {Underline}このヘルプを表示します。{ResetUnderline}
 
 >> {Yellow+Bold}mkiso drv -d sample.iso -l q:{Reset}
 
